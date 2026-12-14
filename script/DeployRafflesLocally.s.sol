@@ -22,14 +22,7 @@ contract DeployRafflesLocally is Constants {
         subscriptionId = coordinator.createSubscription();
         coordinator.fundSubscription(subscriptionId, FUND_AMOUNT * 100);
 
-        raffle = new Raffles(
-            ENTRANCE_FEE,
-            INTERVAL,
-            address(coordinator),
-            KEY_HASH,
-            subscriptionId,
-            CALLBACK_GAS_LIMIT
-        );
+        raffle = new Raffles(ENTRANCE_FEE, INTERVAL, address(coordinator), KEY_HASH, subscriptionId, CALLBACK_GAS_LIMIT);
         coordinator.addConsumer(subscriptionId, address(raffle));
 
         emit LocalRaffleDeployed(address(raffle), address(coordinator), subscriptionId);

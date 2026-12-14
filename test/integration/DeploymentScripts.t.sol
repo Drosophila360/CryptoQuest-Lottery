@@ -14,6 +14,25 @@ import {Raffles} from "../../src/Raffles.sol";
 import {VRFCoordinatorV2_5Mock} from "@chainlink/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2_5Mock.sol";
 import {LinkToken} from "../mocks/LinkToken.sol";
 
+contract DeploymentCoordinatorStub is Constants {
+    uint256 public lastAddedSubscriptionId;
+    address public lastAddedConsumer;
+
+    function getSubscription(uint256 subId)
+        external
+        pure
+        returns (uint96 balance, uint96 nativeBalance, uint64 reqCount, address owner, address[] memory consumers)
+    {
+        require(subId == SUBSCRIPTION_ID, "unexpected subscription");
+        return (type(uint96).max, 0, 0, address(1), new address[](0));
+    }
+
+    function addConsumer(uint256 subId, address consumer) external {
+        lastAddedSubscriptionId = subId;
+        lastAddedConsumer = consumer;
+    }
+}
+
 contract DeploymentScriptsTest is Test, Constants {
     function testHelperConfigReturnsSepoliaConfiguration() public {
         HelperConfig helperConfig = new HelperConfig();
@@ -75,6 +94,52 @@ contract DeploymentScriptsTest is Test, Constants {
         assertTrue(helperConfig.getConfig().vrfCoordinator.code.length > 0);
     }
 
+    function testDeployRafflesRunUsesExternalNetworkSetup() public {
+        uint256 originalChainId = vm.getChainId();
+        vm.chainId(SEPOLIA_ETH_CHAIN_ID);
+
+        DeploymentCoordinatorStub coordinator = new DeploymentCoordinatorStub();
+        vm.etch(VRF_COORDINATOR, address(coordinator).code);
+
+        (Raffles raffle,) = new DeployRaffles().run();
+
+        DeploymentCoordinatorStub configuredCoordinator = DeploymentCoordinatorStub(VRF_COORDINATOR);
+        assertTrue(address(raffle).code.length > 0);
+        assertEq(raffle.getSubscriptionId(), SUBSCRIPTION_ID);
+        assertEq(configuredCoordinator.lastAddedSubscriptionId(), SUBSCRIPTION_ID);
+        assertEq(configuredCoordinator.lastAddedConsumer(), address(raffle));
+
+        vm.chainId(originalChainId);
+    }
+
+    function testCreateSubscriptionUsingConfigCreatesSubscriptionOnConfiguredCoordinator() public {
+        CreateSubscription createSubscription = new CreateSubscription();
+
+        (uint256 subscriptionId, address coordinatorAddress) = createSubscription.createSubscriptionUsingConfig();
+
+        assertGt(subscriptionId, 0);
+        assertTrue(coordinatorAddress.code.length > 0);
+        (,,,, address[] memory consumers) = VRFCoordinatorV2_5Mock(coordinatorAddress).getSubscription(subscriptionId);
+        assertEq(consumers.length, 0);
+    }
+
+    function testAddConsumerUsingConfigUsesConfiguredSubscription() public {
+        uint256 originalChainId = vm.getChainId();
+        vm.chainId(SEPOLIA_ETH_CHAIN_ID);
+
+        DeploymentCoordinatorStub coordinator = new DeploymentCoordinatorStub();
+        vm.etch(VRF_COORDINATOR, address(coordinator).code);
+        address consumer = makeAddr("configured consumer");
+
+        new AddConsumer().addConsumerUsingConfig(consumer);
+
+        DeploymentCoordinatorStub configuredCoordinator = DeploymentCoordinatorStub(VRF_COORDINATOR);
+        assertEq(configuredCoordinator.lastAddedSubscriptionId(), SUBSCRIPTION_ID);
+        assertEq(configuredCoordinator.lastAddedConsumer(), consumer);
+
+        vm.chainId(originalChainId);
+    }
+
     function testCreateSubscriptionReturnsCoordinatorAndCreatedSubscription() public {
         VRFCoordinatorV2_5Mock coordinator = _newCoordinator();
         CreateSubscription createSubscription = new CreateSubscription();
@@ -123,6 +188,18 @@ contract DeploymentScriptsTest is Test, Constants {
         (uint96 balance,,,,) = coordinator.getSubscription(subscriptionId);
         assertEq(balance, FUND_AMOUNT);
         vm.chainId(anvilChainId);
+    }
+
+    function testFundSubscriptionUsingConfigSkipsConfiguredFundedExternalSubscription() public {
+        uint256 originalChainId = vm.getChainId();
+        vm.chainId(SEPOLIA_ETH_CHAIN_ID);
+
+        DeploymentCoordinatorStub coordinator = new DeploymentCoordinatorStub();
+        vm.etch(VRF_COORDINATOR, address(coordinator).code);
+
+        new FundSubscription().fundSubscriptionUsingConfig();
+
+        vm.chainId(originalChainId);
     }
 
     function testFundSubscriptionScriptTransfersLinkForExternalSubscription() public {

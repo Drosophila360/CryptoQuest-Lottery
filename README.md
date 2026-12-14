@@ -31,11 +31,12 @@ The core flow is:
 - Solidity: `^0.8.20`
 - Foundry: `forge`, `cast`, `anvil`, `chisel`
 - Chainlink VRF v2.5: randomness oracle and coordinator integration
+- Chainlink EVM contracts: `contracts-v2.0.0`
+- OpenZeppelin Contracts: `4.9.6` (pinned dependency required by Chainlink contracts)
 - Chainlink Automation: upkeep monitoring and execution
-- OpenZeppelin Contracts: security-focused standard library features and utilities
 - Test framework: Forge tests with Solidity-based unit/integration testing
 
-Key dependencies and config are defined in the repository's Foundry setup and imported interfaces/contracts.
+The compiler version is auto-detected from the Solidity sources. Foundry ignores upstream OpenZeppelin warnings 2424 (legacy memory-safe assembly annotations) and 6335 (`EnumerableSet.at` compatibility methods).
 
 ## Key Features
 
@@ -74,8 +75,10 @@ forge --version
 git clone https://github.com/Drosophila360/CryptoQuest-Lottery.git
 git checkout main
 cd CryptoQuest-Lottery
-forge install
+git submodule update --init --recursive
 ```
+
+The repository pins its Chainlink EVM and OpenZeppelin dependencies as Git submodules. Use the submodule command above to restore the pinned versions.
 
 ### Build the Project
 

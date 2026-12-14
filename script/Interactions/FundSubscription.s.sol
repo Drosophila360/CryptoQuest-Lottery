@@ -6,7 +6,7 @@ import {Script, console} from "forge-std/Script.sol";
 import {HelperConfig} from "script/HelperConfig.s.sol";
 import {Constants} from "script/Constants.s.sol";
 import {VRFCoordinatorV2_5Mock} from "@chainlink/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2_5Mock.sol";
-import {IVRFSubscriptionV2Plus} from "@chainlink/contracts/src/v0.8/vrf/dev/interfaces/IVRFSubscriptionV2Plus.sol";
+import {IVRFSubscriptionV2Plus} from "@chainlink/contracts/src/v0.8/vrf/interfaces/IVRFSubscriptionV2Plus.sol";
 import {LinkToken} from "../../test/mocks/LinkToken.sol";
 
 contract FundSubscription is Script, Constants {
