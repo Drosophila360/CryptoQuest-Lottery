@@ -23,3 +23,7 @@ docs/
 broadcast/
 coverage.txt
 
+# Frontend
+node_modules/
+dist/
+

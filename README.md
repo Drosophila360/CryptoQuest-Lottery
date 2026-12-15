@@ -86,6 +86,21 @@ The repository pins its Chainlink EVM and OpenZeppelin dependencies as Git submo
 forge build
 ```
 
+### Frontend
+
+The React dApp reads the deployed `Raffles` contract and supports wallet connection,
+raffle entry, and winnings withdrawal.
+
+```bash
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Set `VITE_CONTRACT_ADDRESS` to the deployed contract address and
+`VITE_CHAIN_ID` to `11155111` for Sepolia or `31337` for Anvil. The dApp uses
+the injected wallet provider and automatically offers to switch to the configured network.
+
 ### Run Tests
 
 ```bash
